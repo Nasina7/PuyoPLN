@@ -5,7 +5,7 @@ use std::{cell::RefCell, error::Error, path::PathBuf, rc::Rc};
 
 use ini::Ini;
 use rfd::FileDialog;
-use slint::{Image, Rgb8Pixel, SharedPixelBuffer, SharedString};
+use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
 slint::include_modules!();
 
@@ -42,6 +42,8 @@ enum MappingPuyoFormat {
 trait Mapping {
     fn render(&mut self) -> SharedPixelBuffer<Rgb8Pixel>;
     fn set_tile(&mut self, tile: usize, x: usize, y: usize);
+    fn render_tile(&mut self, tile: usize) -> SharedPixelBuffer<Rgb8Pixel>;
+    fn tile_count(&mut self) -> usize;
 }
 impl Mapping for MappingPuyo {
     fn render(&mut self) -> SharedPixelBuffer<Rgb8Pixel> {
@@ -71,6 +73,30 @@ impl Mapping for MappingPuyo {
         self.frame.clone()
     }
 
+    fn render_tile(&mut self, tile: usize) -> SharedPixelBuffer<Rgb8Pixel> {
+        let mut frame = SharedPixelBuffer::<Rgb8Pixel>::new(8, 8);
+        let f = frame.make_mut_bytes();
+
+        let tile = tile as usize * 0x20;
+        for y in 0..8 {
+            for x in 0..8 {
+                let byte = self.art[tile + (y * 4) + (x / 2)];
+                let color = (byte as usize >> 4 * ((x & 1) ^ 1)) & 0xF;
+                let c = (self.pal[color * 2] as u16) << 8 | self.pal[(color * 2) + 1] as u16;
+
+                f[(y * 8 + x) * 3] = (((c) & 0xF) << 4) as u8;
+                f[(y * 8 + x) * 3 + 1] = (((c >> 4) & 0xF) << 4) as u8;
+                f[(y * 8 + x) * 3 + 2] = (((c >> 8) & 0xF) << 4) as u8;
+            }
+        }
+
+        frame
+    }
+
+    fn tile_count(&mut self) -> usize {
+        self.art.len() / 0x20
+    }
+
     fn set_tile(&mut self, tile: usize, x: usize, y: usize) {
         if x < self.map_width && y < self.map_height {
             self.map[((y * self.map_width) + (x)) * 2 + 1] = tile as u8;
@@ -87,7 +113,7 @@ impl Project {
 
         for (sec, prop) in ini.iter() {
             println!("Section: {:?} {:?}", sec, prop);
-            if let Some(folder_name) = sec {
+            if let Some(section_name) = sec {
                 /* 
                 let mut folder = -1;
                 for (i, m) in project.mappings.iter().enumerate() {
@@ -131,8 +157,19 @@ impl Project {
 
         // DBG: remove later
         if let MappingEntry::Map(m) = &mut project.mappings[0] {
-            ui.set_plane_view(Image::from_rgb8(m.render()))
+            ui.set_plane_view(Image::from_rgb8(m.render()));
+
+            let mut tiles = Vec::new();
+            for t in 0..m.tile_count() {
+                tiles.push(Image::from_rgb8(m.render_tile(t)));
+            }
+
+            ui.set_tiles(ModelRc::new(VecModel::from(tiles)))
         }
+
+        //ui.set_mapping_list();
+
+        project.loaded = true;
 
         Ok(())
     }
@@ -196,6 +233,10 @@ fn main() -> Result<(), Box<dyn Error>> {
         if let Some(win) = about_slint_weak.upgrade() {
             let _ = win.show();
         }
+    });
+
+    ui.on_format_hex(move |i| {
+        format!("{i:0X}").into()
     });
 
     //ui.set_plane_view(Image::from_rgb8(pixel_buffer));

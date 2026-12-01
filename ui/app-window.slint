@@ -1,4 +1,4 @@
-import { Button, HorizontalBox, VerticalBox, AboutSlint, StandardButton } from "std-widgets.slint";
+import { Button, HorizontalBox, VerticalBox, AboutSlint, StandardButton, ListView } from "std-widgets.slint";
 
 export component AbtSlint inherits Window {
     height: 175px;
@@ -12,8 +12,11 @@ export component AppWindow inherits Window {
 
     in property <image> plane_view;
     in property <image> plane_background;
+    in property <[image]> tiles;
 
     callback display_about_slint();
+    pure callback format_hex(int) -> string;
+
     callback load_project(string) -> bool;
     callback open_project_dialog() -> string;
     callback place_tile(int, int, int);
@@ -131,7 +134,7 @@ export component AppWindow inherits Window {
                                     let x = Math.round(tile-cursor.x / scale_down);
                                     let y = Math.round(tile-cursor.y / scale_down);
                                     debug(x, y);
-                                    root.place_tile(8, x, y);
+                                    root.place_tile(tile-view.selected_tile, x, y);
                                 }
                             }
                         }
@@ -143,7 +146,7 @@ export component AppWindow inherits Window {
                                     let x = Math.round(tile-cursor.x / scale_down);
                                     let y = Math.round(tile-cursor.y / scale_down);
                                     debug(x, y);
-                                    root.place_tile(8, x, y);
+                                    root.place_tile(tile-view.selected_tile, x, y);
                                 }
                             } else if event.kind == up {
                                 if event.button == PointerEventButton.left {
@@ -220,8 +223,40 @@ export component AppWindow inherits Window {
                 text: "tile properties";
             }
 
-            Button {
-                text: "tiles";
+            tile-view := ListView {
+                property<int> tile_per_row: 3;
+                property<int> selected_tile: 0;
+                for i in tiles.length / tile_per_row : HorizontalLayout {
+                    spacing: 5px;
+                    padding-bottom: 5px;
+                    for t in tile_per_row : Rectangle {
+                        property<int> tile_id: i * 3 + t;
+
+                        Image {
+                            width: 100%;
+                            height: 100%;
+                            source: tiles[i * 3 + t];
+                            image-rendering: pixelated;
+                        }
+                        if selected_tile == tile_id : Rectangle {
+                            border-width: 2px;
+                            border-color: white;
+                        }
+                        TouchArea {
+                            clicked => {
+                                tile-view.selected_tile = parent.tile_id;
+                            }
+                        }
+                        Tooltip {
+                            text: @markdown("0x\{root.format_hex(tile_id)}");
+                        }
+
+                    }
+                }
+                //for tile in tiles : Image {
+                //    source: tile;
+                //    image-rendering: pixelated;
+                //}
             }
         }
     }
