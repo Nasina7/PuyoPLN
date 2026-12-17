@@ -21,20 +21,50 @@ export component AppWindow inherits Window {
     callback open_project_dialog() -> string;
     callback place_tile(int, int, int);
 
+    pure callback get_folders([string]) -> [string];
+    pure callback get_maps_in_folder([string], string) -> [string];
+    in property <[string]> maps;
+
+    callback open_mapping(string);
+
     MenuBar {
         Menu {
             title: @tr("Project");
+            
+            property<bool> loaded;
+
             MenuItem {
                 title: @tr("Load Project");
                 activated => {
                     let project = root.open_project_dialog();
                     if project != "" {
-                        if !root.load_project(project) {
+                        parent.loaded = root.load_project(project);
+                        if !parent.loaded {
                             // TODO: This should be a popup.
                             debug("Load failed");
                         }
                     }
-                };
+                }
+            }
+
+            MenuSeparator {}
+
+            for folder in root.get_folders(maps) : Menu {
+                title: folder;
+                for map in root.get_maps_in_folder(maps, folder) : MenuItem {
+                    title: map;
+                    property<string> internal_name: folder + "//" + map;
+                    activated => {
+                        root.open_mapping(internal_name);
+                    }
+                }
+            }
+            for map in root.get_maps_in_folder(maps, "") : MenuItem {
+                title: map;
+                property<string> internal_name: map;
+                activated => {
+                    root.open_mapping(map);
+                }
             }
         }
 
