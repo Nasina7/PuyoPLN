@@ -1,5 +1,5 @@
 [package]
-name = "slint-rust-template"
+name = "PuyoPLN"
 version = "0.1.0"
 edition = "2024"
 
@@ -9,9 +9,12 @@ edition = "2024"
 rfd = "0.18.0"
 rust-ini = "0.21.3"
 slint = { version = "1.18.1", features = ["renderer-skia"] }
+cxx = "1.0.206"
 
 [build-dependencies]
 slint-build = "1.18.1"
+cxx-build = "1.0.206"
+cmake = "0.1.58"
 
 [profile.release]
 codegen-units = 1

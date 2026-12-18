@@ -1,12 +1,12 @@
 use std::error::Error;
 
 use ini::Properties;
-use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel, Model};
+use slint::{Image, Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel};
 
 use crate::Mapping;
 
 pub struct MappingPuyo {
-    frame: SharedPixelBuffer::<Rgb8Pixel>,
+    frame: SharedPixelBuffer<Rgb8Pixel>,
 
     map: Vec<u8>,
     map_width: usize,
@@ -17,6 +17,7 @@ pub struct MappingPuyo {
 }
 
 impl MappingPuyo {
+    #[rustfmt::skip]
     pub fn new(map_width: usize, map_height: usize, base: &String, prop: &Properties) -> Result<MappingPuyo, Box<dyn Error>> {
         Ok(MappingPuyo {
             frame: SharedPixelBuffer::<Rgb8Pixel>::new(map_width as u32 * 8, map_height as u32 * 8),
@@ -56,16 +57,19 @@ impl Mapping for MappingPuyo {
                     for x in 0..8 {
                         let byte = self.art[tile + (y * 4) + (x / 2)];
                         let color = (byte as usize >> 4 * ((x & 1) ^ 1)) & 0xF;
-                        let c = (self.pal[color * 2] as u16) << 8 | self.pal[(color * 2) + 1] as u16;
+                        let c =
+                            (self.pal[color * 2] as u16) << 8 | self.pal[(color * 2) + 1] as u16;
 
                         frame[((yt * 8 + y) * width + (xt * 8 + x)) * 3] = (((c) & 0xF) << 4) as u8;
-                        frame[((yt * 8 + y) * width + (xt * 8 + x)) * 3 + 1] = (((c >> 4) & 0xF) << 4) as u8;
-                        frame[((yt * 8 + y) * width + (xt * 8 + x)) * 3 + 2] = (((c >> 8) & 0xF) << 4) as u8;
+                        frame[((yt * 8 + y) * width + (xt * 8 + x)) * 3 + 1] =
+                            (((c >> 4) & 0xF) << 4) as u8;
+                        frame[((yt * 8 + y) * width + (xt * 8 + x)) * 3 + 2] =
+                            (((c >> 8) & 0xF) << 4) as u8;
                     }
                 }
             }
         }
-        
+
         self.frame.clone()
     }
 
@@ -99,3 +103,4 @@ impl Mapping for MappingPuyo {
         }
     }
 }
+

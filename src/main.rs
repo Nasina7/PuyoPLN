@@ -1,19 +1,17 @@
 // Prevent console window in addition to Slint window in Windows release builds when, e.g., starting the app via file manager. Ignored on other platforms.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::{cell::RefCell, error::Error, path::PathBuf, rc::Rc};
+use std::{cell::RefCell, error::Error, rc::Rc};
 
-use ini::Ini;
-use rfd::FileDialog;
-use slint::{Image, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString, VecModel, Model};
+use slint::{Rgb8Pixel, SharedPixelBuffer};
 
 slint::include_modules!();
 
-mod mapping_puyo;
-use mapping_puyo::MappingPuyo;
-
 mod project;
 use project::Project;
+pub mod compression;
+mod mapping_puyo;
+mod mapping_sonic1;
 
 // TODO: A *LOT* of cleanup
 
@@ -26,7 +24,6 @@ trait Mapping {
 
 fn main() -> Result<(), Box<dyn Error>> {
     let project = Rc::new(RefCell::new(Project::new()));
-
 
     let ui = AppWindow::new()?;
     let about_slint = AbtSlint::new()?;
@@ -42,9 +39,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         }
     });
 
-    ui.on_format_hex(move |i| {
-        format!("{i:0X}").into()
-    });
+    ui.on_format_hex(move |i| format!("{i:0X}").into());
 
     //ui.set_plane_view(Image::from_rgb8(pixel_buffer));
 
